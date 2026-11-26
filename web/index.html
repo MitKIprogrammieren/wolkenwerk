@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#232326">
+<link rel="icon" href="/logo.svg">
+<link rel="apple-touch-icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.json">
+<title>Wolkenwerk</title>
+<style>
+:root{--bg:#232326;--panel:#2c2c30;--panel2:#38383d;--line:#3c3c42;--text:#e8e8ea;--mute:#a7a7ae;--mute2:#7c7c84;--acc:#00ae42;--acc2:#19d36b;--warn:#f2b84b;--off:#ff6b5e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;height:100vh;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover{border-color:var(--mute2)}
+button.haupt{background:var(--acc);border-color:var(--acc);color:#fff}
+button.gefahr{color:var(--off)}
+button.flach{background:none;border-color:transparent}
+input,select{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--acc)}
+.app{display:grid;grid-template-columns:240px 1fr;height:100vh}
+.seite{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.marke{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;margin:0 6px 16px}
+.marke svg{width:34px;height:34px}
+.gruppe{color:var(--mute2);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin:14px 8px 4px}
+.nav{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;color:var(--mute);cursor:pointer;text-decoration:none;border:0;background:none;width:100%;text-align:left}
+.nav:hover{background:var(--panel2);color:var(--text)}
+.nav.aktiv{background:rgba(0,174,66,.16);color:var(--acc2)}
+.nav .punkt{width:7px;height:7px;border-radius:50%;background:var(--mute2);margin-left:auto;flex:none}
+.nav .punkt.an{background:var(--acc2)}.nav .punkt.aus{background:var(--off)}
+.speicher{margin-top:auto;padding:10px;background:var(--panel2);border-radius:10px;font-size:12px;color:var(--mute)}
+.balken{height:5px;background:var(--bg);border-radius:3px;margin:6px 0}.balken div{height:5px;background:var(--acc);border-radius:3px}
+.haupt-bereich{display:flex;flex-direction:column;overflow:hidden}
+.leiste{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.pfad{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+.pfad a{color:var(--mute);cursor:pointer;padding:3px 5px;border-radius:6px}
+.pfad a:hover{background:var(--panel2);color:var(--text)}
+.pfad a:last-child{color:var(--text);font-weight:600}
+.pfad .tr{color:var(--mute2)}
+.suche{width:200px}
+.inhalt{flex:1;overflow:auto;padding:16px 18px 40px}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kachel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;position:relative;user-select:none}
+.kachel:hover{border-color:var(--mute2)}
+.kachel.gewaehlt{border-color:var(--acc);background:rgba(0,174,66,.08)}
+.kachel .bild{height:96px;border-radius:8px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px}
+.kachel .bild img{width:100%;height:100%;object-fit:cover}
+.kachel .bild svg{width:44px;height:44px}
+.kachel .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kachel .info{color:var(--mute2);font-size:12px}
+.liste .zeile{display:grid;grid-template-columns:28px 1fr 110px 140px;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.liste .zeile:hover{background:var(--panel)}
+.liste .zeile.gewaehlt{background:rgba(0,174,66,.1)}
+.liste .zeile svg{width:22px;height:22px}
+.klein{color:var(--mute2);font-size:12px}
+.leer{text-align:center;color:var(--mute);padding:60px 20px}
+.leer svg{width:64px;height:64px;opacity:.5}
+.abzeichen{font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(0,174,66,.16);color:var(--acc2)}
+.ablage{position:fixed;inset:0;background:rgba(0,174,66,.12);border:3px dashed var(--acc);display:none;align-items:center;justify-content:center;font-size:20px;z-index:40;pointer-events:none}
+.ablage.an{display:flex}
+.huelle{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.huelle.an{display:flex}
+.dialog{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
+.dialog h3{margin:0 0 14px;font-size:17px}
+.feld{margin-bottom:10px}.feld label{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}
+.knoepfe{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.vorschau{max-width:min(1100px,95vw);width:auto}
+.vorschau img,.vorschau video,.vorschau iframe{max-width:100%;max-height:72vh;border-radius:10px;display:block;margin:auto}
+.vorschau iframe{width:80vw;height:72vh;border:0;background:#fff}
+.vorschau pre{max-height:70vh;overflow:auto;background:var(--bg);padding:12px;border-radius:10px;white-space:pre-wrap}
+#stl{width:min(900px,85vw);height:65vh;border-radius:10px;background:var(--bg)}
+.menue{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;z-index:60;min-width:180px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.menue button{width:100%;background:none;border:0;justify-content:flex-start}
+.menue button:hover{background:var(--panel2)}
+.meldung{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;z-index:70;display:none}
+.fortschritt{position:fixed;right:18px;bottom:18px;width:300px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:45;display:none}
+.anmeldung{display:flex;align-items:center;justify-content:center;height:100vh}
+.anmeldung .dialog{max-width:340px;text-align:center}
+.anmeldung svg{width:64px;height:64px}
+.ort-karte{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.ort-karte .wer{flex:1}
+.menueknopf{display:none}
+@media (max-width:760px){
+ .app{grid-template-columns:1fr}
+ .seite{position:fixed;inset:0 30% 0 0;z-index:30;transform:translateX(-105%);transition:transform .2s}
+ .seite.offen{transform:none}
+ .menueknopf{display:inline-flex}
+ .suche{width:120px}
+ .liste .zeile{grid-template-columns:28px 1fr 80px}.liste .zeile .datum{display:none}
+}
+</style>
+</head>
+<body>
+<div id="wurzel"></div>
+<div class="ablage" id="ablage">Dateien hier ablegen zum Hochladen</div>
+<div class="huelle" id="huelle"><div class="dialog" id="dialog"></div></div>
+<div class="menue" id="menue"></div>
+<div class="meldung" id="meldung"></div>
+<div class="fortschritt" id="fortschritt"></div>
+<input type="file" id="dateiwahl" multiple hidden>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LOGO = '';
+const Z = {orte: [], status: {}, ansicht: 'dateien', ort: null, pfad: '', eintraege: [], gewaehlt: new Set(),
+           darstellung: localStorage.getItem('ww_darstellung') || 'raster', suche: '', nurLesen: false, erreichbar: {}};
+
+const SYMBOLE = {
+ ordner: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#00ae42" opacity=".9"/><path d="M3 9h18" stroke="#19d36b" stroke-width="1.2"/></svg>',
+ datei: '<svg viewBox="0 0 24 24" fill="none" stroke="#a7a7ae" stroke-width="1.5"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+ bild: '<svg viewBox="0 0 24 24" fill="none" stroke="#a7a7ae" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+ modell: '<svg viewBox="0 0 24 24" fill="none" stroke="#19d36b" stroke-width="1.5"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>',
+ video: '<svg viewBox="0 0 24 24" fill="none" stroke="#a7a7ae" stroke-width="1.5"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2"/></svg>',
+ pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6b5e" stroke-width="1.5"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 15h8M8 12h5"/></svg>',
+ archiv: '<svg viewBox="0 0 24 24" fill="none" stroke="#f2b84b" stroke-width="1.5"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>',
+ dateien: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+ nas: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8"/><circle cx="12" cy="16.5" r="1"/></svg>',
+ teilen: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
+ papierkorb: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+ fotos: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+ einstellungen: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ menue: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+};
+const ENDUNGEN = {bild:['jpg','jpeg','png','gif','webp','heic','svg','bmp'], modell:['stl','3mf','step','stp','obj','f3d'],
+  video:['mp4','mov','mkv','avi','webm','m4v'], pdf:['pdf'], archiv:['zip','rar','7z','tar','gz']};
+const endung = n => (n.split('.').pop() || '').toLowerCase();
+function art(e){ if (e.ordner) return 'ordner'; const x = endung(e.name); for (const [k,v] of Object.entries(ENDUNGEN)) if (v.includes(x)) return k; return 'datei'; }
+function groesse(n){ const e=['B','KB','MB','GB','TB']; let i=0; while(n>=1024&&i<4){n/=1024;i++} return (i?n.toFixed(1).replace('.',','):n)+' '+e[i]; }
+function datum(t){ const d=new Date(t*1000); return d.toLocaleDateString('de-DE')+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); }
+const verbinden = (...t) => t.filter(Boolean).join('/');
+
+async function rufe(url, opt={}){
+  const r = await fetch(url, {headers: opt.body && !(opt.body instanceof Blob) ? {'Content-Type':'application/json'} : {}, ...opt,
+    body: opt.body && !(opt.body instanceof Blob) ? JSON.stringify(opt.body) : opt.body});
+  if (r.status === 401){ anmeldung(); throw new Error('Anmeldung nötig'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.fehler || r.statusText);
+  return d;
+}
+function melde(t, fehler){ const m=$('#meldung'); m.textContent=t; m.style.color=fehler?'var(--off)':''; m.style.display='block'; clearTimeout(melde.t); melde.t=setTimeout(()=>m.style.display='none', 3200); }
+
+// ------------------------------------------------------------ Start
+async function start(){
+  LOGO = await (await fetch('/logo.svg')).text();
+  Z.status = await rufe('/api/status');
+  if (!Z.status.angemeldet) return anmeldung();
+  await orteLaden();
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('ort') && Z.orte.some(o=>o.id===h.get('ort'))) { Z.ort=h.get('ort'); Z.pfad=h.get('pfad')||''; }
+  else if (Z.orte.length) Z.ort = Z.orte[0].id;
+  else Z.ansicht = 'orte';
+  zeichnen(); laden();
+}
+function anmeldung(){
+  $('#wurzel').innerHTML = `<div class="anmeldung"><div class="dialog">${LOGO}<h3>Wolkenwerk</h3>
+   <input type="password" id="pw" placeholder="Passwort" autofocus><div class="knoepfe" style="justify-content:center">
+   <button class="haupt" id="los">Anmelden</button></div></div></div>`;
+  const los = async () => { try { await rufe('/api/anmelden',{method:'POST',body:{passwort:$('#pw').value}}); start(); } catch(e){ melde(e.message,1); } };
+  $('#los').onclick = los; $('#pw').onkeydown = e => e.key==='Enter' && los();
+}
+async function orteLaden(){
+  Z.orte = await rufe('/api/orte');
+  Z.orte.forEach(o => rufe(`/api/orte/${o.id}/pruefen`).then(r => { Z.erreichbar[o.id]=r; seiteZeichnen(); }).catch(()=>{ Z.erreichbar[o.id]={erreichbar:false}; seiteZeichnen(); }));
+}
+
+// ------------------------------------------------------------ Gerüst
+function zeichnen(){
+  $('#wurzel').innerHTML = `<div class="app"><nav class="seite" id="seite"></nav>
+   <main class="haupt-bereich"><div class="leiste" id="leiste"></div><div class="inhalt" id="inhalt"></div></main></div>`;
+  seiteZeichnen();
+}
+function seiteZeichnen(){
+  const s = $('#seite'); if (!s) return;
+  const gruppen = {};
+  Z.orte.forEach(o => (gruppen[o.nas || 'Weitere'] ||= []).push(o));
+  let h = `<div class="marke">${LOGO}<span>Wolkenwerk</span></div>`;
+  for (const [nas, orte] of Object.entries(gruppen)){
+    h += `<div class="gruppe">${esc(nas)}</div>`;
+    for (const o of orte){
+      const e = Z.erreichbar[o.id]; const p = e ? (e.erreichbar?'an':'aus') : '';
+      h += `<button class="nav ${Z.ansicht==='dateien'&&Z.ort===o.id?'aktiv':''}" data-ort="${o.id}">${o.art==='smb'?SYMBOLE.nas:SYMBOLE.dateien}<span>${esc(o.name)}</span><span class="punkt ${p}"></span></button>`;
+    }
+  }
+  h += `<div class="gruppe">Mehr</div>
+   <button class="nav ${Z.ansicht==='geteilt'?'aktiv':''}" data-ansicht="geteilt">${SYMBOLE.teilen}<span>Geteilt</span></button>
+   ${Z.status.link_fotos ? `<a class="nav" href="${esc(Z.status.link_fotos)}" target="_blank">${SYMBOLE.fotos}<span>Fotos</span></a>` : ''}
+   <button class="nav ${Z.ansicht==='papierkorb'?'aktiv':''}" data-ansicht="papierkorb">${SYMBOLE.papierkorb}<span>Papierkorb</span></button>
+   <button class="nav ${Z.ansicht==='orte'?'aktiv':''}" data-ansicht="orte">${SYMBOLE.einstellungen}<span>Speicherorte</span></button>`;
+  const sp = Z.ort && Z.erreichbar[Z.ort]?.speicher;
+  if (sp) h += `<div class="speicher">${esc(Z.orte.find(o=>o.id===Z.ort)?.name||'')}<div class="balken"><div style="width:${(sp.belegt/sp.gesamt*100).toFixed(0)}%"></div></div>${groesse(sp.belegt)} von ${groesse(sp.gesamt)}</div>`;
+  s.innerHTML = h;
+  s.querySelectorAll('[data-ort]').forEach(b => b.onclick = () => { Z.ansicht='dateien'; Z.ort=b.dataset.ort; Z.pfad=''; s.classList.remove('offen'); seiteZeichnen(); laden(); });
+  s.querySelectorAll('[data-ansicht]').forEach(b => b.onclick = () => { Z.ansicht=b.dataset.ansicht; s.classList.remove('offen'); seiteZeichnen(); laden(); });
+}
+
+// ------------------------------------------------------------ Ansichten
+async function laden(){
+  Z.gewaehlt.clear();
+  if (Z.ansicht==='dateien' && Z.ort) location.hash = new URLSearchParams({ort:Z.ort, pfad:Z.pfad}).toString();
+  if (Z.ansicht==='orte') return orteAnsicht();
+  if (Z.ansicht==='geteilt') return geteiltAnsicht();
+  if (Z.ansicht==='papierkorb') return papierkorbAnsicht();
+  leisteDateien();
+  $('#inhalt').innerHTML = '<div class="leer">Lädt …</div>';
+  try {
+    const d = await rufe(`/api/liste?ort=${encodeURIComponent(Z.ort)}&pfad=${encodeURIComponent(Z.pfad)}`);
+    Z.eintraege = d.eintraege.sort((a,b) => (b.ordner-a.ordner) || a.name.localeCompare(b.name,'de',{numeric:true}));
+    Z.nurLesen = d.nur_lesen; Z.suche = '';
+    dateienZeichnen();
+  } catch(e){ $('#inhalt').innerHTML = `<div class="leer">${SYMBOLE.nas}<p>${esc(e.message)}</p></div>`; }
+}
+function leisteDateien(){
+  const ort = Z.orte.find(o=>o.id===Z.ort);
+  const teile = Z.pfad ? Z.pfad.split('/') : [];
+  let krumen = `<a data-p="">${esc(ort?.name||'')}</a>`;
+  teile.forEach((t,i) => krumen += `<span class="tr">›</span><a data-p="${esc(teile.slice(0,i+1).join('/'))}">${esc(t)}</a>`);
+  $('#leiste').innerHTML = `<button class="flach menueknopf" id="mk">${SYMBOLE.menue}</button><div class="pfad">${krumen}</div>
+   <input class="suche" id="suche" placeholder="Suchen">
+   <button id="neuordner" title="Neuer Ordner">＋ Ordner</button>
+   <button class="haupt" id="hochladen">↑ Hochladen</button>
+   <button class="flach" id="darst" title="Ansicht wechseln">${Z.darstellung==='raster'?'☰':'▦'}</button>`;
+  $('#mk').onclick = () => $('#seite').classList.toggle('offen');
+  $('#leiste').querySelectorAll('[data-p]').forEach(a => a.onclick = () => { Z.pfad=a.dataset.p; laden(); });
+  $('#neuordner').onclick = neuerOrdner;
+  $('#hochladen').onclick = () => $('#dateiwahl').click();
+  $('#darst').onclick = () => { Z.darstellung = Z.darstellung==='raster'?'liste':'raster'; localStorage.setItem('ww_darstellung',Z.darstellung); leisteDateien(); dateienZeichnen(); };
+  const su = $('#suche'); su.value = Z.suche;
+  su.oninput = () => { Z.suche = su.value; dateienZeichnen(); };
+  su.onkeydown = e => { if (e.key==='Enter' && su.value.trim()) tiefSuchen(su.value.trim()); };
+  if (Z.nurLesen) { $('#neuordner').style.display='none'; $('#hochladen').style.display='none'; }
+}
+function dateienZeichnen(liste){
+  const daten = liste || Z.eintraege.filter(e => !Z.suche || e.name.toLowerCase().includes(Z.suche.toLowerCase()));
+  const box = $('#inhalt');
+  if (!daten.length){ box.innerHTML = `<div class="leer">${SYMBOLE.ordner}<p>${Z.suche?'Nichts gefunden. Enter durchsucht alle Unterordner.':'Dieser Ordner ist leer. Zieh Dateien hierher.'}</p></div>`; return; }
+  const bildUrl = e => `/api/datei?ort=${encodeURIComponent(Z.ort)}&pfad=${encodeURIComponent(e.pfad||verbinden(Z.pfad,e.name))}`;
+  if (Z.darstellung==='raster'){
+    box.innerHTML = '<div class="raster">' + daten.map((e,i) => {
+      const a = art(e), klein = a==='bild' && e.groesse < 15e6 && endung(e.name)!=='heic';
+      return `<div class="kachel" data-i="${i}"><div class="bild">${klein?`<img loading="lazy" src="${bildUrl(e)}">`:SYMBOLE[a]}</div>
+        <div class="name" title="${esc(e.name)}">${esc(e.name)}</div><div class="info">${e.ordner?'Ordner':groesse(e.groesse)}${e.pfad?' · '+esc(e.pfad):''}</div></div>`; }).join('') + '</div>';
+  } else {
+    box.innerHTML = '<div class="liste">' + daten.map((e,i) => `<div class="zeile" data-i="${i}">${SYMBOLE[art(e)]}<span class="name">${esc(e.pfad||e.name)}</span>
+      <span class="klein">${e.ordner?'—':groesse(e.groesse)}</span><span class="klein datum">${datum(e.geaendert)}</span></div>`).join('') + '</div>';
+  }
+  box.querySelectorAll('[data-i]').forEach(el => {
+    const e = daten[+el.dataset.i], pfad = e.pfad || verbinden(Z.pfad, e.name);
+    el.onclick = ev => { if (ev.metaKey||ev.ctrlKey||ev.shiftKey){ Z.gewaehlt.has(pfad)?Z.gewaehlt.delete(pfad):Z.gewaehlt.add(pfad); el.classList.toggle('gewaehlt'); return; } oeffnen(e, pfad); };
+    el.oncontextmenu = ev => { ev.preventDefault(); if (!Z.gewaehlt.has(pfad)){ Z.gewaehlt.clear(); box.querySelectorAll('.gewaehlt').forEach(x=>x.classList.remove('gewaehlt')); Z.gewaehlt.add(pfad); el.classList.add('gewaehlt'); } kontext(ev, e, pfad); };
+  });
+}
+async function tiefSuchen(wort){
+  $('#inhalt').innerHTML = '<div class="leer">Suche in allen Unterordnern …</div>';
+  try {
+    const d = await rufe(`/api/suche?ort=${encodeURIComponent(Z.ort)}&pfad=${encodeURIComponent(Z.pfad)}&q=${encodeURIComponent(wort)}`);
+    dateienZeichnen(d.treffer);
+    if (!d.vollstaendig) melde('Suche abgebrochen – nur die ersten Treffer werden gezeigt');
+  } catch(e){ melde(e.message,1); }
+}
+
+// ------------------------------------------------------------ Aktionen
+function oeffnen(e, pfad){
+  if (e.ordner){ Z.pfad = pfad; return laden(); }
+  vorschau(e, pfad);
+}
+function dateiUrl(pfad, laden){ return `/api/datei?ort=${encodeURIComponent(Z.ort)}&pfad=${encodeURIComponent(pfad)}${laden?'&laden=1':''}`; }
+function dialog(html, breit){ const d=$('#dialog'); d.className='dialog'+(breit?' vorschau':''); d.innerHTML=html; $('#huelle').classList.add('an'); return d; }
+function zu(){ $('#huelle').classList.remove('an'); $('#dialog').innerHTML=''; }
+$('#huelle').onclick = e => { if (e.target.id==='huelle') zu(); };
+document.addEventListener('keydown', e => { if (e.key==='Escape') { zu(); $('#menue').style.display='none'; } });
+
+async function vorschau(e, pfad){
+  const a = art(e), url = dateiUrl(pfad), x = endung(e.name);
+  let inhalt = '';
+  if (a==='bild' && x!=='heic') inhalt = `<img src="${url}">`;
+  else if (a==='video') inhalt = `<video src="${url}" controls autoplay></video>`;
+  else if (a==='pdf') inhalt = `<iframe src="${url}"></iframe>`;
+  else if (x==='stl') inhalt = `<div id="stl"></div>`;
+  else if (['txt','md','json','yaml','yml','py','js','csv','log','gcode','conf','ini','xml','html','css','sh'].includes(x) && e.groesse < 2e6)
+    inhalt = `<pre>${esc(await (await fetch(url)).text())}</pre>`;
+  else inhalt = `<div class="leer">${SYMBOLE[a]}<p>Keine Vorschau für diese Datei.</p></div>`;
+  const d = dialog(`<h3>${esc(e.name)} <span class="klein">${groesse(e.groesse)}</span></h3>${inhalt}
+    <div class="knoepfe"><button id="vt">Teilen</button><a href="${dateiUrl(pfad,1)}"><button class="haupt">Herunterladen</button></a><button id="vz">Schließen</button></div>`, true);
+  d.querySelector('#vz').onclick = zu;
+  d.querySelector('#vt').onclick = () => teilen(pfad, e.name);
+  if (x==='stl') stlZeigen(url);
+}
+async function stlZeigen(url){
+  const THREE = await import('https://esm.sh/three@0.170.0');
+  const {STLLoader} = await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/STLLoader.js');
+  const {OrbitControls} = await import('https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js');
+  const box = $('#stl'); if (!box) return;
+  const r = new THREE.WebGLRenderer({antialias:true}); r.setPixelRatio(devicePixelRatio); r.setSize(box.clientWidth, box.clientHeight); r.setClearColor(0x232326); box.appendChild(r.domElement);
+  const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(40, box.clientWidth/box.clientHeight, 0.1, 10000);
+  szene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 2.2)); const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(1,2,3); szene.add(l);
+  const geo = new STLLoader().parse(await (await fetch(url)).arrayBuffer()); geo.computeVertexNormals(); geo.center();
+  geo.rotateX(-Math.PI/2);
+  const netz = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0x19d36b, roughness:.55, metalness:.05})); szene.add(netz);
+  geo.computeBoundingSphere(); const rad = geo.boundingSphere.radius; kamera.position.set(rad*1.6, rad*1.2, rad*1.9);
+  const st = new OrbitControls(kamera, r.domElement); st.enableDamping = true;
+  (function lauf(){ if (!document.body.contains(box)) return r.dispose(); st.update(); r.render(szene, kamera); requestAnimationFrame(lauf); })();
+}
+function kontext(ev, e, pfad){
+  const m = $('#menue'), mehrere = Z.gewaehlt.size > 1;
+  const punkte = [];
+  if (!mehrere){
+    punkte.push(['Öffnen', () => oeffnen(e, pfad)]);
+    if (!e.ordner) punkte.push(['Herunterladen', () => location.href = dateiUrl(pfad,1)]);
+    punkte.push(['Link teilen', () => teilen(pfad, e.name)]);
+    if (!Z.nurLesen) punkte.push(['Umbenennen', () => umbenennen(pfad, e.name)]);
+    punkte.push(['WebDAV-Adresse kopieren', () => { navigator.clipboard.writeText(`${location.origin}/dav/${Z.ort}/${pfad}`); melde('Adresse kopiert'); }]);
+  }
+  if (!Z.nurLesen) punkte.push([mehrere?`${Z.gewaehlt.size} Elemente löschen`:'Löschen', loeschen, 'gefahr']);
+  m.innerHTML = punkte.map((p,i) => `<button data-k="${i}" class="${p[2]||''}">${p[0]}</button>`).join('');
+  m.querySelectorAll('button').forEach(b => b.onclick = () => { m.style.display='none'; punkte[+b.dataset.k][1](); });
+  m.style.display='block';
+  m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + 'px';
+}
+document.addEventListener('click', e => { if (!e.target.closest('#menue')) $('#menue').style.display='none'; });
+
+function frage(titel, feld, wert, knopf){
+  return new Promise(ok => {
+    const d = dialog(`<h3>${esc(titel)}</h3><div class="feld"><input id="fw" value="${esc(wert||'')}" placeholder="${esc(feld)}"></div>
+      <div class="knoepfe"><button id="fa">Abbrechen</button><button class="haupt" id="fo">${esc(knopf)}</button></div>`);
+    const i = d.querySelector('#fw'); i.focus(); i.select();
+    const fertig = v => { zu(); ok(v); };
+    d.querySelector('#fa').onclick = () => fertig(null);
+    d.querySelector('#fo').onclick = () => fertig(i.value.trim());
+    i.onkeydown = e => e.key==='Enter' && fertig(i.value.trim());
+  });
+}
+async function neuerOrdner(){
+  const n = await frage('Neuer Ordner', 'Name', '', 'Anlegen'); if (!n) return;
+  try { await rufe('/api/ordner',{method:'POST',body:{ort:Z.ort,pfad:verbinden(Z.pfad,n)}}); laden(); } catch(e){ melde(e.message,1); }
+}
+async function umbenennen(pfad, alt){
+  const n = await frage('Umbenennen', 'Neuer Name', alt, 'Umbenennen'); if (!n || n===alt) return;
+  const eltern = pfad.split('/').slice(0,-1).join('/');
+  try { await rufe('/api/umbenennen',{method:'POST',body:{ort:Z.ort,von:pfad,nach:verbinden(eltern,n)}}); laden(); } catch(e){ melde(e.message,1); }
+}
+async function loeschen(){
+  const pfade = [...Z.gewaehlt];
+  try { await rufe('/api/loeschen',{method:'POST',body:{ort:Z.ort,pfade}}); melde(`${pfade.length} in den Papierkorb verschoben`); laden(); } catch(e){ melde(e.message,1); }
+}
+function teilen(pfad, name){
+  const d = dialog(`<h3>Link teilen</h3><p class="klein">${esc(name)}</p>
+    <div class="feld"><label>Gültig</label><select id="tt"><option value="1">1 Tag</option><option value="7" selected>7 Tage</option><option value="30">30 Tage</option><option value="0">Unbegrenzt</option></select></div>
+    <div class="feld"><label>Passwort (optional)</label><input id="tp" type="text" placeholder="leer lassen für ohne"></div>
+    <div id="te"></div><div class="knoepfe"><button id="ta">Schließen</button><button class="haupt" id="to">Link erstellen</button></div>`);
+  d.querySelector('#ta').onclick = zu;
+  d.querySelector('#to').onclick = async () => {
+    try {
+      const r = await rufe('/api/freigaben',{method:'POST',body:{ort:Z.ort,pfad,tage:+d.querySelector('#tt').value,passwort:d.querySelector('#tp').value}});
+      d.querySelector('#te').innerHTML = `<div class="feld"><label>Link</label><input readonly value="${esc(r.url)}" id="tl"></div>`;
+      d.querySelector('#tl').select(); navigator.clipboard?.writeText(r.url).then(()=>melde('Link kopiert'));
+      d.querySelector('#to').style.display='none';
+    } catch(e){ melde(e.message,1); }
+  };
+}
+
+// ------------------------------------------------------------ Hochladen
+$('#dateiwahl').onchange = e => { hochladen([...e.target.files].map(f => ({datei:f, pfad:f.name}))); e.target.value=''; };
+let ziehZaehler = 0;
+addEventListener('dragenter', e => { if (Z.ansicht!=='dateien'||Z.nurLesen) return; e.preventDefault(); ziehZaehler++; $('#ablage').classList.add('an'); });
+addEventListener('dragleave', () => { if (--ziehZaehler<=0){ ziehZaehler=0; $('#ablage').classList.remove('an'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', async e => {
+  e.preventDefault(); ziehZaehler=0; $('#ablage').classList.remove('an');
+  if (Z.ansicht!=='dateien'||Z.nurLesen) return;
+  const liste = [];
+  const lesen = (eintrag, vor) => new Promise(ok => {
+    if (eintrag.isFile) eintrag.file(f => { liste.push({datei:f, pfad:vor+f.name}); ok(); });
+    else if (eintrag.isDirectory){ const r = eintrag.createReader(); const alle=[]; const runde = () => r.readEntries(async es => { if (!es.length){ for (const x of alle) await lesen(x, vor+eintrag.name+'/'); ok(); } else { alle.push(...es); runde(); } }); runde(); }
+    else ok();
+  });
+  await Promise.all([...e.dataTransfer.items].map(i => i.webkitGetAsEntry()).filter(Boolean).map(x => lesen(x,'')));
+  hochladen(liste);
+});
+async function hochladen(liste){
+  if (!liste.length) return;
+  const f = $('#fortschritt'); f.style.display='block';
+  const gesamt = liste.reduce((s,x)=>s+x.datei.size,0); let fertig = 0;
+  for (const [i,x] of liste.entries()){
+    f.innerHTML = `<b>Hochladen ${i+1} von ${liste.length}</b><div class="klein">${esc(x.pfad)}</div><div class="balken"><div style="width:${gesamt?fertig/gesamt*100:0}%"></div></div>`;
+    await new Promise(ok => {
+      const r = new XMLHttpRequest();
+      r.open('PUT', `/api/hochladen?ort=${encodeURIComponent(Z.ort)}&pfad=${encodeURIComponent(verbinden(Z.pfad,x.pfad))}`);
+      r.upload.onprogress = ev => f.querySelector('.balken div').style.width = (gesamt?(fertig+ev.loaded)/gesamt*100:0)+'%';
+      r.onload = () => { if (r.status>=300) melde(`${x.pfad}: Fehler beim Hochladen`,1); ok(); };
+      r.onerror = () => { melde(`${x.pfad}: Verbindung abgebrochen`,1); ok(); };
+      r.send(x.datei);
+    });
+    fertig += x.datei.size;
+  }
+  f.style.display='none'; melde(`${liste.length} Datei(en) hochgeladen`); laden();
+}
+
+// ------------------------------------------------------------ Geteilt
+async function geteiltAnsicht(){
+  $('#leiste').innerHTML = `<button class="flach menueknopf" onclick="$('#seite').classList.toggle('offen')">${SYMBOLE.menue}</button><div class="pfad"><a>Geteilte Links</a></div>`;
+  const liste = await rufe('/api/freigaben');
+  const box = $('#inhalt');
+  if (!liste.length){ box.innerHTML = `<div class="leer">${SYMBOLE.teilen}<p>Noch nichts geteilt. Rechtsklick auf eine Datei → „Link teilen“.</p></div>`; return; }
+  box.innerHTML = '<div class="liste">' + liste.map(f => `<div class="zeile" style="grid-template-columns:28px 1fr 160px 90px">${SYMBOLE[f.ordner?'ordner':'datei']}
+    <span>${esc(f.name)} ${f.hat_passwort?'<span class="abzeichen">Passwort</span>':''}<div class="klein">${esc(f.ort)} / ${esc(f.pfad)} · ${f.abrufe||0}× geladen</div></span>
+    <span class="klein">${f.ablauf? (f.ablauf*1000<Date.now()?'abgelaufen':'bis '+new Date(f.ablauf*1000).toLocaleDateString('de-DE')) : 'unbegrenzt'}</span>
+    <span><button class="flach" data-k="${f.token}" title="Link kopieren">⧉</button><button class="flach gefahr" data-x="${f.token}" title="Link löschen">✕</button></span></div>`).join('') + '</div>';
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(`${location.origin}/s/${b.dataset.k}`); melde('Link kopiert'); });
+  box.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { await rufe('/api/freigaben/'+b.dataset.x,{method:'DELETE'}); geteiltAnsicht(); });
+}
+
+// ------------------------------------------------------------ Papierkorb
+async function papierkorbAnsicht(){
+  const liste = await rufe('/api/papierkorb');
+  $('#leiste').innerHTML = `<button class="flach menueknopf" onclick="$('#seite').classList.toggle('offen')">${SYMBOLE.menue}</button><div class="pfad"><a>Papierkorb</a></div>
+    ${liste.length?'<button class="gefahr" id="leeren">Papierkorb leeren</button>':''}`;
+  const box = $('#inhalt');
+  if (!liste.length){ box.innerHTML = `<div class="leer">${SYMBOLE.papierkorb}<p>Der Papierkorb ist leer.</p></div>`; return; }
+  box.innerHTML = '<div class="liste">' + liste.map(k => `<div class="zeile" style="grid-template-columns:28px 1fr 140px 220px">${SYMBOLE[k.ordner?'ordner':'datei']}
+    <span>${esc(k.name)}<div class="klein">${esc(k.ort)} / ${esc(k.pfad)}</div></span><span class="klein">${datum(k.geloescht)}</span>
+    <span><button data-w="${k.id}">Wiederherstellen</button> <button class="flach gefahr" data-e="${k.id}">Endgültig löschen</button></span></div>`).join('') + '</div>';
+  box.querySelectorAll('[data-w]').forEach(b => b.onclick = async () => { try { await rufe('/api/papierkorb/wiederherstellen',{method:'POST',body:{id:b.dataset.w}}); melde('Wiederhergestellt'); papierkorbAnsicht(); } catch(e){ melde(e.message,1); } });
+  box.querySelectorAll('[data-e]').forEach(b => b.onclick = () => endgueltig([b.dataset.e], 'Diese Datei wird endgültig von der NAS gelöscht.'));
+  $('#leeren')?.addEventListener('click', () => endgueltig(null, `Alle ${liste.length} Einträge werden endgültig von der NAS gelöscht.`));
+}
+function endgueltig(ids, text){
+  const d = dialog(`<h3>Endgültig löschen?</h3><p>${esc(text)} Das lässt sich nicht rückgängig machen.</p>
+    <div class="knoepfe"><button id="ea">Abbrechen</button><button class="haupt" style="background:var(--off);border-color:var(--off)" id="eo">Endgültig löschen</button></div>`);
+  d.querySelector('#ea').onclick = zu;
+  d.querySelector('#eo').onclick = async () => { zu(); try { await rufe('/api/papierkorb/endgueltig',{method:'POST',body:{ids}}); papierkorbAnsicht(); } catch(e){ melde(e.message,1); } };
+}
+
+// ------------------------------------------------------------ Speicherorte
+function orteAnsicht(){
+  $('#leiste').innerHTML = `<button class="flach menueknopf" onclick="$('#seite').classList.toggle('offen')">${SYMBOLE.menue}</button><div class="pfad"><a>Speicherorte</a></div><button class="haupt" id="neu">＋ NAS / Ordner einbinden</button>`;
+  $('#neu').onclick = () => ortDialog();
+  const box = $('#inhalt');
+  box.innerHTML = (Z.orte.length ? Z.orte.map(o => { const e = Z.erreichbar[o.id];
+    return `<div class="ort-karte">${o.art==='smb'?SYMBOLE.nas:SYMBOLE.dateien}<div class="wer"><b>${esc(o.name)}</b> ${o.nur_lesen?'<span class="abzeichen">nur lesen</span>':''}
+      <div class="klein">${o.art==='smb' ? `SMB · ${esc(o.host)} / ${esc(o.freigabe)}${o.unterordner?' / '+esc(o.unterordner):''}` : `Ordner · ${esc(o.pfad)}`}${o.nas?' · '+esc(o.nas):''}</div>
+      <div class="klein" style="color:${e? (e.erreichbar?'var(--acc2)':'var(--off)') : ''}">${e ? (e.erreichbar?'erreichbar':'nicht erreichbar') : 'prüfe …'} · WebDAV: /dav/${esc(o.id)}</div></div>
+      <button data-b="${o.id}">Bearbeiten</button><button class="flach gefahr" data-x="${o.id}">Entfernen</button></div>`; }).join('')
+    : `<div class="leer">${SYMBOLE.nas}<p>Noch keine NAS eingebunden. Leg oben die erste an.</p></div>`)
+    + `<p class="klein" style="margin-top:20px">Ganz Wolkenwerk als Laufwerk im Finder: <b>Gehe zu → Mit Server verbinden</b> → <code>${esc(location.origin)}/dav/</code></p>`;
+  box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => ortDialog(Z.orte.find(o=>o.id===b.dataset.b)));
+  box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+    const o = Z.orte.find(x=>x.id===b.dataset.x);
+    const d = dialog(`<h3>${esc(o.name)} entfernen?</h3><p>Nur die Verbindung wird entfernt. Die Dateien auf der NAS bleiben unangetastet.</p><div class="knoepfe"><button id="xa">Abbrechen</button><button class="haupt" id="xo">Entfernen</button></div>`);
+    d.querySelector('#xa').onclick = zu;
+    d.querySelector('#xo').onclick = async () => { zu(); await rufe('/api/orte/'+o.id,{method:'DELETE'}); await orteLaden(); seiteZeichnen(); orteAnsicht(); };
+  });
+}
+function ortDialog(o){
+  const n = !o; o = o || {art:'smb'};
+  const nasListe = [...new Set(Z.orte.map(x=>x.nas).filter(Boolean))];
+  const d = dialog(`<h3>${n?'NAS oder Ordner einbinden':'Speicherort bearbeiten'}</h3>
+    <div class="feld"><label>Art</label><select id="oa" ${n?'':'disabled'}><option value="smb">Netzwerkfreigabe (SMB) – jede NAS, Windows</option><option value="lokal">Ordner auf dem Server (z. B. NFS-Mount)</option></select></div>
+    <div class="feld"><label>Anzeigename</label><input id="on" value="${esc(o.name||'')}" placeholder="RC"></div>
+    <div class="feld"><label>Gehört zu NAS (Gruppe in der Seitenleiste)</label><input id="og" list="nasliste" value="${esc(o.nas||'')}" placeholder="DsCLoud"><datalist id="nasliste">${nasListe.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+    <div id="smb"><div class="feld"><label>Adresse der NAS</label><input id="oh" value="${esc(o.host||'')}" placeholder="192.168.1.4"></div>
+      <div class="feld"><label>Freigabe</label><input id="of" value="${esc(o.freigabe||'')}" placeholder="RC"></div>
+      <div class="feld"><label>Unterordner (optional)</label><input id="ou" value="${esc(o.unterordner||'')}" placeholder=""></div>
+      <div class="feld"><label>Benutzer</label><input id="ob" value="${esc(o.benutzer||'')}" autocomplete="off"></div>
+      <div class="feld"><label>Passwort ${o.hat_passwort?'(leer lassen = unverändert)':''}</label><input id="op" type="password" autocomplete="new-password"></div></div>
+    <div id="lok"><div class="feld"><label>Pfad im Container</label><input id="ol" value="${esc(o.pfad||'')}" placeholder="/mnt/dscloud/RC"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="or" style="width:auto" ${o.nur_lesen?'checked':''}> Nur lesen (nichts ändern oder löschen)</label>
+    <div class="knoepfe"><button id="oab">Abbrechen</button><button class="haupt" id="ook">${n?'Einbinden':'Speichern'}</button></div>`);
+  const sel = d.querySelector('#oa'); sel.value = o.art;
+  const umschalten = () => { d.querySelector('#smb').style.display = sel.value==='smb'?'':'none'; d.querySelector('#lok').style.display = sel.value==='lokal'?'':'none'; };
+  sel.onchange = umschalten; umschalten();
+  d.querySelector('#oab').onclick = zu;
+  d.querySelector('#ook').onclick = async () => {
+    const v = id => d.querySelector(id).value.trim();
+    const daten = {art: sel.value, name: v('#on'), nas: v('#og'), nur_lesen: d.querySelector('#or').checked,
+      host: v('#oh'), freigabe: v('#of'), unterordner: v('#ou'), benutzer: v('#ob'), passwort: d.querySelector('#op').value, pfad: v('#ol')};
+    try {
+      const r = n ? await rufe('/api/orte',{method:'POST',body:daten}) : await rufe('/api/orte/'+o.id,{method:'PUT',body:daten});
+      zu(); await orteLaden(); seiteZeichnen(); orteAnsicht();
+      const p = await rufe(`/api/orte/${r.id}/pruefen`);
+      melde(p.erreichbar ? `${r.name} ist verbunden` : `${r.name} gespeichert, aber nicht erreichbar – Adresse, Freigabe und Zugangsdaten prüfen`, !p.erreichbar);
+    } catch(e){ melde(e.message,1); }
+  };
+}
+
+addEventListener('hashchange', () => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('ort') && (h.get('ort')!==Z.ort || (h.get('pfad')||'')!==Z.pfad)) { Z.ansicht='dateien'; Z.ort=h.get('ort'); Z.pfad=h.get('pfad')||''; seiteZeichnen(); laden(); }
+});
+start();
+</script>
+</body>
+</html>

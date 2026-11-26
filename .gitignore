@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+daten/
+.DS_Store
+mac/build/
