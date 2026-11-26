@@ -53,13 +53,30 @@ internal sealed class Abgleich : IDisposable
     public async Task StartenAsync()
     {
         orte = await server.Orte();
-        Cf.Rueckruf daten = (i, p) => Sicher(() => DatenLaden(Cf.RueckrufInfo.Lesen(i), Marshal.ReadInt64(p, 16), Marshal.ReadInt64(p, 24)));
-        Cf.Rueckruf platzhalter = (i, p) => Sicher(() => OrdnerFuellen(Cf.RueckrufInfo.Lesen(i)));
-        Cf.Rueckruf loeschen = (i, p) => Sicher(() => BeimLoeschen(Cf.RueckrufInfo.Lesen(i)));
+        Cf.Rueckruf daten = (i, p) => Sicher(() =>
+        {
+            var info = Cf.RueckrufInfo.Lesen(i);
+            long versatz = Marshal.ReadInt64(p, 16), laenge = Marshal.ReadInt64(p, 24);
+            Log.Text($"Rückruf Datei laden: {info.NormalizedPath} ab {versatz}, {laenge} Byte");
+            DatenLaden(info, versatz, laenge);
+        });
+        Cf.Rueckruf platzhalter = (i, p) => Sicher(() =>
+        {
+            var info = Cf.RueckrufInfo.Lesen(i);
+            Log.Text($"Rückruf Ordner füllen: '{info.NormalizedPath}' (Transfer {info.TransferKey}, Anfrage {info.RequestKey})");
+            OrdnerFuellen(info);
+        });
+        Cf.Rueckruf loeschen = (i, p) => Sicher(() =>
+        {
+            var info = Cf.RueckrufInfo.Lesen(i);
+            Log.Text($"Rückruf Löschen: {info.NormalizedPath}");
+            BeimLoeschen(info);
+        });
         Cf.Rueckruf umbenennen = (i, p) =>
         {
             var info = Cf.RueckrufInfo.Lesen(i);
             string ziel = Marshal.PtrToStringUni(Marshal.ReadIntPtr(p, 16)) ?? "";
+            Log.Text($"Rückruf Umbenennen: {info.NormalizedPath} -> {ziel}");
             Sicher(() => BeimUmbenennen(info, ziel));
         };
         Cf.Rueckruf abbrechen = (i, p) => { };
@@ -80,8 +97,15 @@ internal sealed class Abgleich : IDisposable
         Marshal.WriteInt32(tabelle, eintraege.Length * 16, unchecked((int)Cf.NONE));
         Marshal.WriteIntPtr(tabelle, eintraege.Length * 16 + 8, IntPtr.Zero);
 
-        Cf.Pruefen(Cf.CfConnectSyncRoot(wurzel, tabelle, IntPtr.Zero,
-            Cf.CONNECT_FLAG_REQUIRE_PROCESS_INFO | Cf.CONNECT_FLAG_REQUIRE_FULL_FILE_PATH, out verbindung), "CfConnectSyncRoot");
+        int hr = await Task.Run(() =>
+        {
+            int r = Cf.CfConnectSyncRoot(wurzel, tabelle, IntPtr.Zero,
+                Cf.CONNECT_FLAG_REQUIRE_PROCESS_INFO | Cf.CONNECT_FLAG_REQUIRE_FULL_FILE_PATH, out long k);
+            verbindung = k;
+            return r;
+        });
+        Log.Text($"CfConnectSyncRoot: 0x{hr:X8}, Schlüssel {verbindung}, Wurzel '{wurzel}' ('{wurzelOhneLw}')");
+        Cf.Pruefen(hr, "CfConnectSyncRoot");
 
         waechter = new FileSystemWatcher(wurzel)
         {
@@ -168,14 +192,16 @@ internal sealed class Abgleich : IDisposable
         {
             Log.Fehler(e);
             melde($"NAS nicht erreichbar: {e.Message}");
-            Cf.PlatzhalterUebertragen(info, IntPtr.Zero, 0, Cf.STATUS_CLOUD_FILE_UNSUCCESSFUL);
+            int fhr = Cf.PlatzhalterUebertragen(info, IntPtr.Zero, 0, Cf.STATUS_CLOUD_FILE_UNSUCCESSFUL);
+            Log.Text($"Fehler an Windows gemeldet: 0x{fhr:X8}");
             return;
         }
         IntPtr feld = Cf.PlatzhalterFeld(liste, out var freigeben);
         try
         {
+            Log.Text($"Ordner '{rel}': {liste.Count} Einträge ({string.Join(", ", liste.Take(5).Select(e => e.Name))})");
             int hr = Cf.PlatzhalterUebertragen(info, feld, liste.Count, Cf.STATUS_SUCCESS);
-            if (hr != 0) Log.Text($"Platzhalter für '{rel}': 0x{hr:X8}");
+            Log.Text($"Platzhalter für '{rel}' übergeben: 0x{hr:X8}");
         }
         finally { freigeben(); }
         if (befuellt.TryAdd(rel, 1)) SpeichereBefuellt();
