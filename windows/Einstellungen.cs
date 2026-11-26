@@ -74,7 +74,7 @@ internal static class Log
             try
             {
                 if (File.Exists(Datei) && new FileInfo(Datei).Length > 2_000_000) File.Delete(Datei);
-                File.AppendAllText(Datei, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {t}{Environment.NewLine}");
+                File.AppendAllText(Datei, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {t}{Environment.NewLine}", new System.Text.UTF8Encoding(true));
             }
             catch { }
         }

@@ -69,7 +69,8 @@ $v.Save()
 Remove-Item $bau -Recurse -Force -ErrorAction SilentlyContinue
 
 Schritt 'Starte Wolkenwerk ...'
-Start-Process (Join-Path $ziel 'Wolkenwerk.exe')
+# Ueber den Explorer starten, damit Wolkenwerk als normaler Benutzer laeuft (auch aus einer Admin-PowerShell)
+Start-Process explorer.exe -ArgumentList ('"' + (Join-Path $ziel 'Wolkenwerk.exe') + '"')
 Write-Host ''
 Write-Host '  Fertig! Das Wolken-Symbol sitzt unten rechts in der Taskleiste' -ForegroundColor White
 Write-Host '  (evtl. unter dem kleinen Pfeil ^). Links im Explorer erscheint "Wolkenwerk".' -ForegroundColor DarkGray
