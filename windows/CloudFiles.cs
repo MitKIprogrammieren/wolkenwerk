@@ -163,7 +163,8 @@ internal static class Cf
         BitConverter.GetBytes(TRANSFER_PLACEHOLDERS_FLAG_DISABLE_ON_DEMAND_POPULATION).CopyTo(p, 8);
         BitConverter.GetBytes(status).CopyTo(p, 12);
         BitConverter.GetBytes((long)anzahl).CopyTo(p, 16);
-        BitConverter.GetBytes(feld.ToInt64()).CopyTo(p, 24);
+        // Bei 0 Einträgen erwartet Windows keinen Zeiger (sonst 0x8007017C „Cloudvorgang ungültig“)
+        BitConverter.GetBytes(anzahl > 0 ? feld.ToInt64() : 0L).CopyTo(p, 24);
         BitConverter.GetBytes(anzahl).CopyTo(p, 32);
         int hr = Ausfuehren(OP_TRANSFER_PLACEHOLDERS, i.ConnectionKey, i.TransferKey, i.RequestKey, p, out var danach);
         int verarbeitet = BitConverter.ToInt32(danach, 36);
