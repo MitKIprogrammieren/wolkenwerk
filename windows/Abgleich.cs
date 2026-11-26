@@ -196,6 +196,12 @@ internal sealed class Abgleich : IDisposable
             Log.Text($"Fehler an Windows gemeldet: 0x{fhr:X8}");
             return;
         }
+        // Schon vorhandene Einträge (z. B. von einem früheren, abgebrochenen Versuch) überspringen,
+        // sonst lehnt Windows mit 0x800700B7 ab und die Anfrage bleibt offen.
+        string ordner = rel.Length == 0 ? wurzel : Path.Combine(wurzel, rel);
+        int vorher = liste.Count;
+        liste = liste.Where(e => !File.Exists(Path.Combine(ordner, e.Name)) && !Directory.Exists(Path.Combine(ordner, e.Name))).ToList();
+        if (vorher != liste.Count) Log.Text($"Ordner '{rel}': {vorher - liste.Count} schon vorhanden, übersprungen");
         IntPtr feld = Cf.PlatzhalterFeld(liste, out var freigeben);
         try
         {
