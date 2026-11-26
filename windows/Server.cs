@@ -13,6 +13,7 @@ internal sealed class Server
         public string Name;
         public string Nas;
         public bool NurLesen;
+        public bool GanzeNas;
     }
 
     public sealed class Eintrag
@@ -62,6 +63,8 @@ internal sealed class Server
             Name = o.GetProperty("name").GetString(),
             Nas = o.TryGetProperty("nas", out var n) && !string.IsNullOrWhiteSpace(n.GetString()) ? n.GetString() : "Weitere",
             NurLesen = o.TryGetProperty("nur_lesen", out var r) && r.ValueKind == JsonValueKind.True,
+            GanzeNas = o.TryGetProperty("art", out var a) && a.GetString() == "smb"
+                       && (!o.TryGetProperty("freigabe", out var f) || string.IsNullOrEmpty(f.GetString())),
         }).ToList();
     }
 

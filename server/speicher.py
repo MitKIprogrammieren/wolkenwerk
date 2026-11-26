@@ -122,7 +122,11 @@ class Lokal:
 
 
 class SMB:
-    """Eine SMB-Freigabe einer beliebigen NAS (Synology, QNAP, UGREEN, Windows …)."""
+    """Eine SMB-Freigabe einer beliebigen NAS (Synology, QNAP, UGREEN, Windows …).
+
+    Ist keine Freigabe angegeben, gilt die ganze NAS: die oberste Ebene zeigt alle
+    Freigaben, auf die der Benutzer Zugriff hat.
+    """
 
     art = "smb"
 
@@ -145,12 +149,35 @@ class SMB:
                                            password=self.passwort, connection_timeout=8)
                 self._angemeldet = True
 
+    @property
+    def ganze_nas(self):
+        return not self.freigabe
+
     def _unc(self, pfad):
-        rel = "/".join(t for t in (self.unterordner, normalisieren(pfad)) if t)
-        unc = f"\\\\{self.host}\\{self.freigabe}"
+        rel = normalisieren(pfad)
+        if self.ganze_nas:
+            freigabe, _, rel = rel.partition("/")
+            if not freigabe:
+                raise Fehler("Oberste Ebene der NAS hat keinen Pfad")
+        else:
+            freigabe = self.freigabe
+            rel = "/".join(t for t in (self.unterordner, rel) if t)
+        unc = f"\\\\{self.host}\\{freigabe}"
         if rel:
             unc += "\\" + rel.replace("/", "\\")
         return unc
+
+    def freigaben(self):
+        """Alle Datei-Freigaben der NAS, die der Benutzer sehen darf."""
+        from smb.SMBConnection import SMBConnection
+        c = SMBConnection(self.benutzer, self.passwort, "wolkenwerk", self.host, use_ntlm_v2=True, is_direct_tcp=True)
+        if not c.connect(self.host, 445, timeout=8):
+            raise Fehler("Anmeldung an der NAS fehlgeschlagen")
+        try:
+            return sorted(f.name for f in c.listShares(timeout=15)
+                          if f.type == 0 and not f.isSpecial and not f.name.endswith("$"))
+        finally:
+            c.close()
 
     def _rufe(self, fn, *args, **kw):
         self._anmelden()
@@ -172,12 +199,16 @@ class SMB:
 
     def erreichbar(self):
         try:
+            if self.ganze_nas:
+                return bool(self.freigaben())
             self._rufe(self._smb.stat, self._unc(""))
             return True
         except Exception:
             return False
 
     def stat(self, pfad):
+        if self.ganze_nas and not normalisieren(pfad):
+            return Eintrag("", True, 0, time.time())
         try:
             s = self._rufe(self._smb.stat, self._unc(pfad))
         except FileNotFoundError:
@@ -187,6 +218,9 @@ class SMB:
                        s.st_size, s.st_mtime)
 
     def liste(self, pfad):
+        if self.ganze_nas and not normalisieren(pfad):
+            jetzt = time.time()
+            return [Eintrag(n, True, 0, jetzt) for n in self.freigaben()]
         try:
             eintraege = self._rufe(lambda: list(self._smb.scandir(self._unc(pfad))))
         except FileNotFoundError:
@@ -315,10 +349,9 @@ class Speicherorte:
                 raise Fehler("Pfad fehlt")
             ort["pfad"] = daten["pfad"]
         elif art == "smb":
-            for feld in ("host", "freigabe"):
-                if not daten.get(feld):
-                    raise Fehler(f"{feld} fehlt")
-            ort.update(host=daten["host"].strip(), freigabe=daten["freigabe"].strip(),
+            if not daten.get("host"):
+                raise Fehler("Adresse der NAS fehlt")
+            ort.update(host=daten["host"].strip(), freigabe=(daten.get("freigabe") or "").strip(),
                        benutzer=daten.get("benutzer", ""), passwort=daten.get("passwort", ""),
                        unterordner=daten.get("unterordner", ""))
         else:

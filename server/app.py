@@ -188,12 +188,19 @@ def in_papierkorb(oid, rel):
     if not rel:
         raise Fehler("Speicherort selbst kann nicht gelöscht werden")
     b = ORTE.backend(oid)
+    # Bei „ganze NAS“ liegt der Papierkorb in der jeweiligen Freigabe
+    basis = ""
+    if getattr(b, "ganze_nas", False):
+        basis, _, rest = rel.partition("/")
+        if not rest:
+            raise Fehler("Freigaben der NAS lassen sich nur in DSM löschen")
+        basis += "/"
     e = b.stat(rel)
     kid = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3)
-    ziel = f"{VERSTECKT}/{kid}/{e.name}"
-    b.umbenennen(rel, ziel)
+    korb = f"{basis}{VERSTECKT}/{kid}"
+    b.umbenennen(rel, f"{korb}/{e.name}")
     with PAPIERKORB.sperre:
-        PAPIERKORB.daten[kid] = {"id": kid, "ort": oid, "pfad": rel, "name": e.name,
+        PAPIERKORB.daten[kid] = {"id": kid, "ort": oid, "pfad": rel, "name": e.name, "korb": korb,
                                  "ordner": e.ordner, "groesse": e.groesse, "geloescht": time.time()}
         PAPIERKORB.speichern()
 
@@ -211,9 +218,10 @@ def aus_papierkorb(kid):
             ziel = f"{stamm} (wiederhergestellt).{endung}" if punkt and not k["ordner"] else ziel + " (wiederhergestellt)"
         except NichtGefunden:
             pass
-        b.umbenennen(f"{VERSTECKT}/{kid}/{k['name']}", ziel)
+        korb = k.get("korb", f"{VERSTECKT}/{kid}")
+        b.umbenennen(f"{korb}/{k['name']}", ziel)
         try:
-            b.loeschen(f"{VERSTECKT}/{kid}")
+            b.loeschen(korb)
         except Exception:
             pass
         del PAPIERKORB.daten[kid]
@@ -225,7 +233,7 @@ def papierkorb_leeren(kid):
         k = PAPIERKORB.daten.get(kid)
         if not k:
             raise NichtGefunden(kid)
-        ORTE.backend(k["ort"]).loeschen(f"{VERSTECKT}/{kid}")
+        ORTE.backend(k["ort"]).loeschen(k.get("korb", f"{VERSTECKT}/{kid}"))
         del PAPIERKORB.daten[kid]
         PAPIERKORB.speichern()
 

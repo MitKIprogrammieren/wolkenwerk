@@ -1,3 +1,4 @@
 WsgiDAV==4.4.1
 cheroot>=10
 smbprotocol>=1.13
+pysmb>=1.2

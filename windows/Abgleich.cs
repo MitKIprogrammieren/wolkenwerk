@@ -148,9 +148,17 @@ internal sealed class Abgleich : IDisposable
         var teile = rel.Split('\\', StringSplitOptions.RemoveEmptyEntries);
         if (teile.Length == 0) return (0, null, null, null);
         if (teile.Length == 1) return (1, null, null, teile[0]);
-        var ort = orte.FirstOrDefault(o => string.Equals(o.Nas, teile[0], StringComparison.OrdinalIgnoreCase)
+        var ort = orte.FirstOrDefault(o => !o.GanzeNas && string.Equals(o.Nas, teile[0], StringComparison.OrdinalIgnoreCase)
                                         && string.Equals(o.Name, teile[1], StringComparison.OrdinalIgnoreCase));
-        return (teile.Length, ort, string.Join('/', teile.Skip(2)), teile[0]);
+        if (ort != null) return (teile.Length, ort, string.Join('/', teile.Skip(2)), teile[0]);
+        // „Ganze NAS“: die Freigaben liegen direkt unter dem NAS-Ordner
+        var ganz = orte.FirstOrDefault(o => o.GanzeNas && string.Equals(o.Nas, teile[0], StringComparison.OrdinalIgnoreCase));
+        if (ganz != null)
+        {
+            // Ebene 2 = Freigabe selbst (wie ein Speicherort, nicht löschbar), Ebene 3+ = darin
+            return (teile.Length, ganz, string.Join('/', teile.Skip(1)), teile[0]);
+        }
+        return (teile.Length, null, string.Join('/', teile.Skip(2)), teile[0]);
     }
 
     static string Identitaet(Server.Ort ort, string pfad) => ort == null ? "ww:virtuell" : $"{ort.Id}|{pfad}";
@@ -165,8 +173,16 @@ internal sealed class Abgleich : IDisposable
             return orte.Select(o => o.Nas).Distinct(StringComparer.OrdinalIgnoreCase)
                 .Select(n => new Cf.Eintrag { Name = n, Ordner = true, Geaendert = jetzt, Identitaet = "ww:nas|" + n }).ToList();
         if (ebene == 1)
-            return orte.Where(o => string.Equals(o.Nas, nas, StringComparison.OrdinalIgnoreCase))
+        {
+            var aufNas = orte.Where(o => string.Equals(o.Nas, nas, StringComparison.OrdinalIgnoreCase)).ToList();
+            var liste = aufNas.Where(o => !o.GanzeNas)
                 .Select(o => new Cf.Eintrag { Name = Gueltig(o.Name), Ordner = true, Geaendert = jetzt, Identitaet = Identitaet(o, "") }).ToList();
+            foreach (var g in aufNas.Where(o => o.GanzeNas))
+                foreach (var f in server.Liste(g.Id, "").GetAwaiter().GetResult())
+                    if (!liste.Any(e => e.Name.Equals(f.Name, StringComparison.OrdinalIgnoreCase)))
+                        liste.Add(new Cf.Eintrag { Name = f.Name, Ordner = true, Geaendert = jetzt, Identitaet = Identitaet(g, f.Name) });
+            return liste;
+        }
         if (ort == null) return new List<Cf.Eintrag>();
         return server.Liste(ort.Id, pfad).GetAwaiter().GetResult()
             .Where(e => Gueltig(e.Name) == e.Name)

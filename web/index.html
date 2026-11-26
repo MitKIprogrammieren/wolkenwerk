@@ -441,7 +441,7 @@ function orteAnsicht(){
   const box = $('#inhalt');
   box.innerHTML = (Z.orte.length ? Z.orte.map(o => { const e = Z.erreichbar[o.id];
     return `<div class="ort-karte">${o.art==='smb'?SYMBOLE.nas:SYMBOLE.dateien}<div class="wer"><b>${esc(o.name)}</b> ${o.nur_lesen?'<span class="abzeichen">nur lesen</span>':''}
-      <div class="klein">${o.art==='smb' ? `SMB · ${esc(o.host)} / ${esc(o.freigabe)}${o.unterordner?' / '+esc(o.unterordner):''}` : `Ordner · ${esc(o.pfad)}`}${o.nas?' · '+esc(o.nas):''}</div>
+      <div class="klein">${o.art==='smb' ? `SMB · ${esc(o.host)} / ${o.freigabe?esc(o.freigabe):'alle Ordner der NAS'}${o.unterordner?' / '+esc(o.unterordner):''}` : `Ordner · ${esc(o.pfad)}`}${o.nas?' · '+esc(o.nas):''}</div>
       <div class="klein" style="color:${e? (e.erreichbar?'var(--acc2)':'var(--off)') : ''}">${e ? (e.erreichbar?'erreichbar':'nicht erreichbar') : 'prüfe …'} · WebDAV: /dav/${esc(o.id)}</div></div>
       <button data-b="${o.id}">Bearbeiten</button><button class="flach gefahr" data-x="${o.id}">Entfernen</button></div>`; }).join('')
     : `<div class="leer">${SYMBOLE.nas}<p>Noch keine NAS eingebunden. Leg oben die erste an.</p></div>`)
@@ -462,7 +462,7 @@ function ortDialog(o){
     <div class="feld"><label>Anzeigename</label><input id="on" value="${esc(o.name||'')}" placeholder="RC"></div>
     <div class="feld"><label>Gehört zu NAS (Gruppe in der Seitenleiste)</label><input id="og" list="nasliste" value="${esc(o.nas||'')}" placeholder="DsCLoud"><datalist id="nasliste">${nasListe.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
     <div id="smb"><div class="feld"><label>Adresse der NAS</label><input id="oh" value="${esc(o.host||'')}" placeholder="192.168.1.4"></div>
-      <div class="feld"><label>Freigabe</label><input id="of" value="${esc(o.freigabe||'')}" placeholder="RC"></div>
+      <div class="feld"><label>Freigabe (leer lassen = alle Ordner der NAS)</label><input id="of" value="${esc(o.freigabe||'')}" placeholder="leer = ganze NAS"></div>
       <div class="feld"><label>Unterordner (optional)</label><input id="ou" value="${esc(o.unterordner||'')}" placeholder=""></div>
       <div class="feld"><label>Benutzer</label><input id="ob" value="${esc(o.benutzer||'')}" autocomplete="off"></div>
       <div class="feld"><label>Passwort ${o.hat_passwort?'(leer lassen = unverändert)':''}</label><input id="op" type="password" autocomplete="new-password"></div></div>
