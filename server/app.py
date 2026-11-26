@@ -129,25 +129,48 @@ def abfrage(environ):
     return {k: v[0] for k, v in urllib.parse.parse_qs(environ.get("QUERY_STRING", "")).items()}
 
 
-def datei_streamen(start, b, rel, herunterladen=False, name=None):
+def datei_streamen(start, b, rel, herunterladen=False, name=None, environ=None):
     e = b.stat(rel)
     if e.ordner:
         raise Antwort("400 Bad Request", {"fehler": "Das ist ein Ordner"})
     name = name or e.name
     art = mimetypes.guess_type(name)[0] or "application/octet-stream"
     dispo = "attachment" if herunterladen else "inline"
-    kopf = [("Content-Type", art), ("Content-Length", str(e.groesse)),
+    anfang, ende, status = 0, e.groesse - 1, "200 OK"
+    bereich = (environ or {}).get("HTTP_RANGE", "")
+    if bereich.startswith("bytes=") and e.groesse:
+        von, _, bis = bereich[6:].split(",")[0].partition("-")
+        try:
+            if von:
+                anfang = int(von)
+                ende = min(int(bis), e.groesse - 1) if bis else e.groesse - 1
+            else:
+                anfang = max(0, e.groesse - int(bis))
+            if anfang <= ende:
+                status = "206 Partial Content"
+            else:
+                anfang, ende = 0, e.groesse - 1
+        except ValueError:
+            anfang, ende = 0, e.groesse - 1
+    laenge = max(0, ende - anfang + 1)
+    kopf = [("Content-Type", art), ("Content-Length", str(laenge)), ("Accept-Ranges", "bytes"),
             ("Content-Disposition", f"{dispo}; filename*=UTF-8''{urllib.parse.quote(name)}"),
             ("Cache-Control", "private, max-age=60")]
+    if status.startswith("206"):
+        kopf.append(("Content-Range", f"bytes {anfang}-{ende}/{e.groesse}"))
     f = b.lesen(rel)
-    start("200 OK", kopf)
+    if anfang:
+        f.seek(anfang)
+    start(status, kopf)
 
     def stuecke():
+        rest = laenge
         try:
-            while True:
-                s = f.read(1 << 20)
+            while rest > 0:
+                s = f.read(min(rest, 1 << 20))
                 if not s:
                     break
+                rest -= len(s)
                 yield s
         finally:
             f.close()
@@ -287,7 +310,7 @@ def api(environ, start, pfad):
         return json_antwort(start, {"eintraege": eintraege, "nur_lesen": b.nur_lesen})
 
     if pfad == "/api/datei":
-        return datei_streamen(start, ORTE.backend(q["ort"]), q["pfad"], q.get("laden") == "1")
+        return datei_streamen(start, ORTE.backend(q["ort"]), q["pfad"], q.get("laden") == "1", environ=environ)
 
     if pfad == "/api/hochladen" and m in ("PUT", "POST"):
         b = ORTE.backend(q["ort"])
