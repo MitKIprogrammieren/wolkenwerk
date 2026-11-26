@@ -110,6 +110,9 @@ internal static class Cf
     // ---------------------------------------------------------------- CfExecute
 
     static int Ausfuehren(int art, long connectionKey, long transferKey, long requestKey, byte[] parameter)
+        => Ausfuehren(art, connectionKey, transferKey, requestKey, parameter, out _);
+
+    static int Ausfuehren(int art, long connectionKey, long transferKey, long requestKey, byte[] parameter, out byte[] danach)
     {
         // CF_OPERATION_INFO: 0 StructSize, 4 Type, 8 ConnectionKey, 16 TransferKey,
         // 24 CorrelationVector, 32 SyncStatus, 40 RequestKey  -> 48 Byte
@@ -125,7 +128,10 @@ internal static class Cf
             BitConverter.GetBytes(requestKey).CopyTo(b, 40);
             Marshal.Copy(b, 0, info, 48);
             Marshal.Copy(parameter, 0, par, parameter.Length);
-            return CfExecute(info, par);
+            int hr = CfExecute(info, par);
+            danach = new byte[parameter.Length];
+            Marshal.Copy(par, danach, 0, parameter.Length);
+            return hr;
         }
         finally
         {
@@ -159,7 +165,16 @@ internal static class Cf
         BitConverter.GetBytes((long)anzahl).CopyTo(p, 16);
         BitConverter.GetBytes(feld.ToInt64()).CopyTo(p, 24);
         BitConverter.GetBytes(anzahl).CopyTo(p, 32);
-        return Ausfuehren(OP_TRANSFER_PLACEHOLDERS, i.ConnectionKey, i.TransferKey, i.RequestKey, p);
+        int hr = Ausfuehren(OP_TRANSFER_PLACEHOLDERS, i.ConnectionKey, i.TransferKey, i.RequestKey, p, out var danach);
+        int verarbeitet = BitConverter.ToInt32(danach, 36);
+        var ergebnisse = new List<string>();
+        for (int n = 0; n < anzahl && feld != IntPtr.Zero; n++)
+        {
+            int r = Marshal.ReadInt32(feld, n * PLATZHALTER_GROESSE + 72);
+            if (r != 0) ergebnisse.Add($"#{n}: 0x{r:X8}");
+        }
+        Log.Text($"Platzhalter: {verarbeitet} von {anzahl} verarbeitet{(ergebnisse.Count > 0 ? ", Fehler " + string.Join(", ", ergebnisse) : "")}");
+        return hr;
     }
 
     public static int Bestaetigen(int art, RueckrufInfo i, int status)
