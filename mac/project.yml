@@ -1,0 +1,64 @@
+name: Wolkenwerk
+options:
+  bundleIdPrefix: de.mitkiprogrammieren
+  deploymentTarget:
+    macOS: "13.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: ${TEAM}
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "5.0"
+    ENABLE_HARDENED_RUNTIME: YES
+targets:
+  Wolkenwerk:
+    type: application
+    platform: macOS
+    sources: [App, Gemeinsam]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Wolkenwerk
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        AppGruppe: $(TeamIdentifierPrefix)wolkenwerk
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups: [$(TeamIdentifierPrefix)wolkenwerk]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.mitkiprogrammieren.wolkenwerk
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: WolkenwerkProvider
+  WolkenwerkProvider:
+    type: app-extension
+    platform: macOS
+    sources: [Provider, Gemeinsam]
+    info:
+      path: Provider/Info.plist
+      properties:
+        CFBundleDisplayName: Wolkenwerk
+        AppGruppe: $(TeamIdentifierPrefix)wolkenwerk
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.fileprovider-nonui
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FileProviderExtension
+          NSExtensionFileProviderDocumentGroup: $(TeamIdentifierPrefix)wolkenwerk
+          NSExtensionFileProviderSupportsEnumeration: true
+    entitlements:
+      path: Provider/Provider.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups: [$(TeamIdentifierPrefix)wolkenwerk]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.mitkiprogrammieren.wolkenwerk.provider
